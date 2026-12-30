@@ -350,15 +350,23 @@ export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
 
     let cdnUrl = "";
     if (useS3 && s3) {
-      const bodyStream = fs.createReadStream(fullPath);
-      await s3.send(
-        new PutObjectCommand({
-          Bucket: s3Bucket,
-          Key: safeStoragePath,
-          Body: bodyStream,
-          ContentType: mime,
-        })
-      );
+      const bodyPayload = size <= 45 * 1024 * 1024 ? fs.readFileSync(fullPath) : fs.createReadStream(fullPath);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          await s3.send(
+            new PutObjectCommand({
+              Bucket: s3Bucket,
+              Key: safeStoragePath,
+              Body: attempt === 0 ? bodyPayload : size <= 45 * 1024 * 1024 ? bodyPayload : fs.createReadStream(fullPath),
+              ContentType: mime,
+            })
+          );
+          break;
+        } catch (err) {
+          if (attempt === 2) throw err;
+          await new Promise((r) => setTimeout(r, 2000));
+        }
+      }
       cdnUrl = s3PublicBase
         ? `${s3PublicBase}/${safeStoragePath}`
         : `/api/media/${safeStoragePath}`;
