@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { bumpStudyLog, db, mapVocabRow } from "../db.js";
+import { scheduleCloudBackup } from "../cloud-sync.js";
 import { applySrsReview } from "../lib/srs.js";
 import type { SrsRating } from "../lib/types.js";
 
@@ -115,6 +116,7 @@ vocabRouter.post("/:id/review", (req, res) => {
     req.params.id
   );
   bumpStudyLog({ cards: 1, minutes: 1 });
+  scheduleCloudBackup();
 
   res.json({ ok: true, data: next });
 });

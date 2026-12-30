@@ -2,6 +2,7 @@ import "dotenv/config";
 import cors from "cors";
 import express from "express";
 import { DB_PATH, UPLOADS_DIR, initDatabase } from "./db.js";
+import { isCloudConfigured, restoreFromSupabaseIfNeeded } from "./cloud-sync.js";
 import { lessonsRouter } from "./routes/lessons.js";
 import { vocabRouter } from "./routes/vocab.js";
 import { documentsRouter } from "./routes/documents.js";
@@ -10,6 +11,7 @@ import { adminRouter } from "./routes/admin.js";
 import { statsRouter } from "./routes/stats.js";
 
 initDatabase();
+void restoreFromSupabaseIfNeeded();
 
 const app = express();
 const PORT = Number(process.env.PORT || 4000);
@@ -45,6 +47,7 @@ app.get("/api/health", (_req, res) => {
     dbPath: DB_PATH,
     uploadsDir: UPLOADS_DIR,
     geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    cloudConfigured: isCloudConfigured(),
     model: process.env.GEMINI_MODEL || "gemini-3.5-flash",
     adminProtected: Boolean(process.env.ADMIN_TOKEN),
   });

@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { bumpStudyLog, db, mapLessonRow, mapVocabRow } from "../db.js";
+import { scheduleCloudBackup } from "../cloud-sync.js";
 import type { LessonProgress } from "../lib/types.js";
 
 export const lessonsRouter = Router();
@@ -78,6 +79,7 @@ lessonsRouter.post("/", (req, res) => {
   );
 
   const saved = db.prepare("SELECT * FROM lessons WHERE id = ?").get(id) as Record<string, unknown>;
+  scheduleCloudBackup();
   res.status(201).json({ ok: true, data: mapLessonRow(saved) });
 });
 
@@ -121,6 +123,7 @@ lessonsRouter.patch("/:id", (req, res) => {
     string,
     unknown
   >;
+  scheduleCloudBackup();
   res.json({ ok: true, data: mapLessonRow(updated) });
 });
 
@@ -151,6 +154,7 @@ lessonsRouter.post("/:id/progress", (req, res) => {
     string,
     unknown
   >;
+  scheduleCloudBackup();
   res.json({ ok: true, data: mapLessonRow(updated) });
 });
 
@@ -175,10 +179,12 @@ lessonsRouter.post("/:id/quiz-score", (req, res) => {
     string,
     unknown
   >;
+  scheduleCloudBackup();
   res.json({ ok: true, data: mapLessonRow(updated) });
 });
 
 lessonsRouter.delete("/:id", (req, res) => {
   db.prepare("DELETE FROM lessons WHERE id = ?").run(req.params.id);
+  scheduleCloudBackup();
   res.json({ ok: true });
 });

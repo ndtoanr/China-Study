@@ -13,6 +13,7 @@
     "start:frontend": "npm --prefix frontend run start",
     "tunnel": "node tunnel.mjs",
     "bg:start": "npm run build:backend && node start-background.mjs",
-    "bg:stop": "node stop-background.mjs"
+    "bg:stop": "node stop-background.mjs",
+    "cloud:push": "npm --prefix backend run cloud:push"
   }
 }

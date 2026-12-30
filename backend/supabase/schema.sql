@@ -1,39 +1,41 @@
 -- ============================================================
--- HánLộ (汉路) — Schema Supabase (100% Free Tier Friendly)
+-- HánLộ (汉路) — Schema Supabase (100% Miễn phí - 24/7 Cloud)
 -- Dán toàn bộ nội dung file này vào Supabase SQL Editor và bấm RUN
 -- ============================================================
 
 create extension if not exists "pgcrypto";
 
--- 1. Kho tài liệu HSK (PDF, DOCX, TXT/MD, Audio MP3 metadata)
+-- 1. Kho tài liệu HSK
 create table if not exists public.documents (
-  id uuid primary key default gen_random_uuid(),
+  id text primary key,
   title text not null,
   file_name text not null,
-  level text not null check (level in ('HSK1', 'HSK2', 'HSK3', 'HSK4', 'OTHER')),
-  category text not null check (category in ('textbook', 'workbook', 'writing', 'audio_textbook', 'audio_workbook', 'other')),
+  level text not null,
+  category text not null,
   file_type text not null,
   file_size bigint default 0,
   page_count integer,
-  storage_path text,
-  public_url text,
   lesson_number integer,
+  file_path text,
+  public_url text,
   extracted_text text,
-  status text not null default 'ready' check (status in ('ready', 'processing', 'error')),
+  status text not null default 'ready',
   created_at timestamptz not null default now()
 );
 
 -- 2. Bài học theo lộ trình HSK1 - HSK4
 create table if not exists public.lessons (
   id text primary key,
-  level text not null check (level in ('HSK1', 'HSK2', 'HSK3', 'HSK4')),
+  level text not null,
   lesson_number integer not null,
   title text not null,
   chinese_title text not null default '',
   summary text not null default '',
   source_pages text,
   textbook_audio_url text,
+  textbook_audio_name text,
   workbook_audio_url text,
+  workbook_audio_name text,
   writing_pdf_url text,
   dialogue jsonb not null default '[]'::jsonb,
   grammar jsonb not null default '[]'::jsonb,
@@ -44,11 +46,11 @@ create table if not exists public.lessons (
   updated_at timestamptz not null default now()
 );
 
--- 3. Từ vựng & lịch ôn tập Flashcard SRS (thuật toán SM-2)
+-- 3. Từ vựng & lịch ôn tập Flashcard SRS
 create table if not exists public.vocabulary (
   id text primary key,
   lesson_id text not null references public.lessons(id) on delete cascade,
-  level text not null check (level in ('HSK1', 'HSK2', 'HSK3', 'HSK4')),
+  level text not null,
   hanzi text not null,
   pinyin text not null,
   meaning_vi text not null,
@@ -61,10 +63,10 @@ create table if not exists public.vocabulary (
   srs_reps integer not null default 0,
   next_review_at timestamptz not null default now(),
   last_reviewed_at timestamptz,
-  status text not null default 'new' check (status in ('new', 'learning', 'mastered'))
+  status text not null default 'new'
 );
 
--- 4. Nhật ký học hàng ngày (Streak & thống kê)
+-- 4. Nhật ký học hàng ngày
 create table if not exists public.study_logs (
   studied_date date primary key,
   cards_reviewed integer not null default 0,
@@ -73,24 +75,18 @@ create table if not exists public.study_logs (
   updated_at timestamptz not null default now()
 );
 
--- 5. Tạo Storage Bucket 'materials' (Free 1GB — dư cho HSK1 & HSK2)
+-- 5. Cài đặt học tập
+create table if not exists public.settings (
+  key text primary key,
+  value text not null
+);
+
+-- 6. Tạo Storage Bucket 'materials' (Free 1GB)
 insert into storage.buckets (id, name, public)
 values ('materials', 'materials', true)
 on conflict (id) do nothing;
 
--- Chỉ mục tăng tốc truy vấn
 create index if not exists idx_lessons_level_num on public.lessons(level, lesson_number);
 create index if not exists idx_vocab_lesson on public.vocabulary(lesson_id);
 create index if not exists idx_vocab_next_review on public.vocabulary(next_review_at);
 create index if not exists idx_documents_level on public.documents(level, category);
-
--- ============================================================
--- LƯU Ý BẢO MẬT (Chế độ tự học cá nhân):
--- Khuyến nghị chỉ gọi Supabase qua Next.js API Route có xác thực,
--- hoặc bật RLS + tạo policy cho tài khoản Supabase Auth của riêng bạn.
--- Ví dụ mở nhanh để tự dùng cá nhân khi chưa bật Auth:
---   alter table public.lessons disable row level security;
---   alter table public.vocabulary disable row level security;
---   alter table public.documents disable row level security;
---   alter table public.study_logs disable row level security;
--- ============================================================

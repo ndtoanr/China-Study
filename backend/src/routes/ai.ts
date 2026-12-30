@@ -5,6 +5,7 @@ import { GoogleGenAI, Type } from "@google/genai";
 import { PDFDocument } from "pdf-lib";
 import { Router } from "express";
 import { UPLOADS_DIR, db, mapLessonRow, mapVocabRow } from "../db.js";
+import { scheduleCloudBackup } from "../cloud-sync.js";
 import type { HskLevel } from "../lib/types.js";
 
 export const aiRouter = Router();
@@ -864,6 +865,7 @@ Trả về JSON:
       }
 
       db.prepare("UPDATE lessons SET updated_at = ? WHERE level = ?").run(now, level);
+      scheduleCloudBackup();
       job.status = "done";
       job.finishedAt = new Date().toISOString();
       pushLog(
