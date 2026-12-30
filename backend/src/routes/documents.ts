@@ -11,6 +11,7 @@ import {
   detectFileType,
   detectHskLevel,
   detectLessonNumber,
+  normalizeForMatch,
 } from "../lib/classifier.js";
 import type { HskLevel } from "../lib/types.js";
 
@@ -396,10 +397,11 @@ documentsRouter.post("/reclassify", (_req, res) => {
       )
     `).run();
 
-    // 2. Phân loại lại từng dòng dựa trên tên file chuẩn hóa bỏ dấu
-    const rows = db.prepare("SELECT id, file_name, file_type, level, public_url FROM documents").all() as Array<{
+    // 2. Phân loại lại từng dòng dựa trên ĐƯỜNG DẪN + TÊN FILE (giữ nguyên phân biệt mp3-workbook vs mp3-textbook!)
+    const rows = db.prepare("SELECT id, file_name, file_path, file_type, level, public_url FROM documents").all() as Array<{
       id: string;
       file_name: string;
+      file_path: string;
       file_type: string;
       level: HskLevel;
       public_url: string;
@@ -411,7 +413,15 @@ documentsRouter.post("/reclassify", (_req, res) => {
     let updated = 0;
 
     for (const r of rows) {
-      const cat = detectDocumentCategory(r.file_name);
+      let cat = detectDocumentCategory(r.file_name);
+      const fp = normalizeForMatch(r.file_path || "");
+      if (r.file_type === "audio") {
+        if (fp.includes("mp3-workbook") || fp.includes("bai tap") || fp.includes("workbook")) {
+          cat = "audio_workbook";
+        } else if (fp.includes("mp3-textbook") || fp.includes("giao trinh") || fp.includes("textbook")) {
+          cat = "audio_textbook";
+        }
+      }
       const lessonNum = r.file_type === "audio" ? detectLessonNumber(r.file_name) ?? null : null;
       updateStmt.run(cat, lessonNum, r.id);
       if (r.file_type === "pdf" && cat === "writing") {
