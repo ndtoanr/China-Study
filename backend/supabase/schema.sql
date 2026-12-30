@@ -90,3 +90,13 @@ create index if not exists idx_lessons_level_num on public.lessons(level, lesson
 create index if not exists idx_vocab_lesson on public.vocabulary(lesson_id);
 create index if not exists idx_vocab_next_review on public.vocabulary(next_review_at);
 create index if not exists idx_documents_level on public.documents(level, category);
+
+-- Cấp quyền đầy đủ cho API (service_role / authenticated / anon)
+grant usage on schema public to anon, authenticated, service_role;
+grant all on all tables in schema public to anon, authenticated, service_role;
+grant all on all sequences in schema public to anon, authenticated, service_role;
+alter table public.documents disable row level security;
+alter table public.lessons disable row level security;
+alter table public.vocabulary disable row level security;
+alter table public.study_logs disable row level security;
+alter table public.settings disable row level security;
