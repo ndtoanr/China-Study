@@ -1,26 +1,16 @@
 {
-  "name": "hanlo-tmp",
-  "version": "0.1.0",
+  "name": "hanlo-workspace",
+  "version": "1.0.0",
   "private": true,
+  "description": "HánLộ (汉路) — Ứng dụng tự học tiếng Trung HSK 1-4 (tách riêng Frontend Next.js PWA & Backend Express + SQLite)",
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.5.3",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
-  },
-  "devDependencies": {
-    "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
-    "@types/react": "^19",
-    "@types/react-dom": "^19",
-    "eslint": "^10",
-    "eslint-config-next": "16.5.3",
-    "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "build:backend": "npm --prefix backend run build",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm run build:backend && npm run build:frontend",
+    "start:backend": "npm --prefix backend run start",
+    "start:frontend": "npm --prefix frontend run start",
+    "tunnel": "cloudflared tunnel --url http://localhost:4000"
   }
 }

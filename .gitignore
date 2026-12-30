@@ -39,3 +39,12 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# backend local data & large uploaded books/MP3s (~1.7GB - keep on PC)
+backend/data/
+backend/uploads/
+backend/dist/
+backend/node_modules/
+frontend/node_modules/
+frontend/.next/
+

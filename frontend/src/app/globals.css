@@ -1,0 +1,101 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #faf7f2;
+  --surface: #ffffff;
+  --surface-muted: #f2ece2;
+  --ink: #1c1917;
+  --ink-muted: #6b635b;
+  --border: #e6ddd0;
+  --accent: #c83e2b;
+  --accent-soft: #f9ebe7;
+  --jade: #1f6f66;
+  --jade-soft: #e6f2f0;
+  --amber: #d97706;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121110;
+    --surface: #1c1a18;
+    --surface-muted: #26221f;
+    --ink: #f5f0e8;
+    --ink-muted: #a69d93;
+    --border: #2f2a25;
+    --accent: #e05a47;
+    --accent-soft: #311d1a;
+    --jade: #3ca396;
+    --jade-soft: #172b28;
+    --amber: #f59e0b;
+  }
+}
+
+@theme inline {
+  --color-background: var(--bg);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-vn), var(--font-zh-sans), system-ui, sans-serif;
+  --font-zh-serif: var(--font-zh-serif), "Noto Serif SC", serif;
+}
+
+* {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--ink);
+  min-height: 100%;
+  overscroll-behavior-y: none;
+}
+
+body {
+  font-family: var(--font-vn), var(--font-zh-sans), system-ui, -apple-system, sans-serif;
+}
+
+.font-hanzi {
+  font-family: var(--font-zh-serif), var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", serif;
+}
+
+.font-hanzi-sans {
+  font-family: var(--font-zh-sans), "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+/* Soft card utility */
+.paper-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Hide scrollbars on horizontal chips */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Flashcard 3D flip */
+.perspective-1000 {
+  perspective: 1000px;
+}
+.transform-style-3d {
+  transform-style: preserve-3d;
+}
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
