@@ -278,9 +278,11 @@ export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
   const s3PublicBase = (process.env.S3_PUBLIC_URL || "").trim().replace(/\/+$/, "");
 
   if (useS3) {
+    const rawEp = process.env.S3_ENDPOINT!.trim();
+    const endpoint = /^https?:\/\//i.test(rawEp) ? rawEp : `https://${rawEp}`;
     s3 = new S3Client({
       region: "auto",
-      endpoint: process.env.S3_ENDPOINT!.trim(),
+      endpoint,
       credentials: {
         accessKeyId: process.env.S3_ACCESS_KEY_ID!.trim(),
         secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!.trim(),

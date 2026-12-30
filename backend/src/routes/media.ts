@@ -5,11 +5,12 @@ import { Readable } from "node:stream";
 export const mediaRouter = Router();
 
 function getS3() {
-  const endpoint = process.env.S3_ENDPOINT?.trim();
+  const rawEp = process.env.S3_ENDPOINT?.trim();
   const bucket = process.env.S3_BUCKET?.trim();
   const accessKeyId = process.env.S3_ACCESS_KEY_ID?.trim();
   const secretAccessKey = process.env.S3_SECRET_ACCESS_KEY?.trim();
-  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return null;
+  if (!rawEp || !bucket || !accessKeyId || !secretAccessKey) return null;
+  const endpoint = /^https?:\/\//i.test(rawEp) ? rawEp : `https://${rawEp}`;
 
   return {
     bucket,
