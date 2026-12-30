@@ -1,5 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
+import { PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { UPLOADS_DIR, db } from "./db.js";
 
@@ -247,17 +248,48 @@ export function scheduleCloudBackup(): void {
   }, 1500);
 }
 
+export function isS3Configured(): boolean {
+  return Boolean(
+    process.env.S3_ENDPOINT?.trim() &&
+      process.env.S3_BUCKET?.trim() &&
+      process.env.S3_ACCESS_KEY_ID?.trim() &&
+      process.env.S3_SECRET_ACCESS_KEY?.trim() &&
+      process.env.S3_PUBLIC_URL?.trim()
+  );
+}
+
 /**
- * Đẩy toàn bộ MP3 & PDF nhỏ (<= 50MB) từ PC lên Supabase Storage để iPhone nghe 24/7 khi tắt máy!
+ * Đẩy toàn bộ MP3 & PDF từ PC lên Cloud để iPhone nghe 24/7 khi tắt máy!
+ * - Nếu có S3_ENDPOINT (Cloudflare R2 / Backblaze B2): 10 GB miễn phí, không giới hạn 50MB/file!
+ * - Nếu chưa có S3: dùng Supabase Storage (1 GB miễn phí, tối đa 50MB/file).
  */
 export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
   uploaded: number;
   skipped: number;
+  provider: string;
 }> {
+  const useS3 = isS3Configured();
   const supabase = getSupabaseClient();
-  if (!supabase) throw new Error("Thiếu SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY.");
+  if (!useS3 && !supabase) {
+    throw new Error("Thiếu cấu hình Supabase hoặc S3 (R2/B2) trong backend/.env.");
+  }
 
-  await supabase.storage.createBucket(BUCKET, { public: true }).catch(() => undefined);
+  let s3: S3Client | null = null;
+  const s3Bucket = (process.env.S3_BUCKET || "").trim();
+  const s3PublicBase = (process.env.S3_PUBLIC_URL || "").trim().replace(/\/+$/, "");
+
+  if (useS3) {
+    s3 = new S3Client({
+      region: "auto",
+      endpoint: process.env.S3_ENDPOINT!.trim(),
+      credentials: {
+        accessKeyId: process.env.S3_ACCESS_KEY_ID!.trim(),
+        secretAccessKey: process.env.S3_SECRET_ACCESS_KEY!.trim(),
+      },
+    });
+  } else if (supabase) {
+    await supabase.storage.createBucket(BUCKET, { public: true }).catch(() => undefined);
+  }
 
   const docs = (
     levelFilter
@@ -292,9 +324,13 @@ export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
     }
 
     const size = fs.statSync(fullPath).size;
-    // Supabase Free file size limit per object is 50 MB
-    if (size > 49 * 1024 * 1024) {
-      console.log(`⏭️  Bỏ qua "${d.file_name}" (${(size / 1024 / 1024).toFixed(1)} MB > 50 MB giới hạn Free).`);
+    // Supabase Free giới hạn 50MB/file; R2/B2 cho phép file lớn thoải mái!
+    if (!useS3 && size > 49 * 1024 * 1024) {
+      console.log(
+        `⏭️  Bỏ qua "${d.file_name}" (${(size / 1024 / 1024).toFixed(
+          1
+        )} MB > 50 MB giới hạn Supabase Free — dùng R2/B2 10GB nếu muốn đẩy file này).`
+      );
       skipped += 1;
       continue;
     }
@@ -311,22 +347,35 @@ export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
         ? "audio/mpeg"
         : "application/octet-stream";
 
-    const bytes = fs.readFileSync(fullPath);
-    const { error } = await supabase.storage.from(BUCKET).upload(safeStoragePath, bytes, {
-      contentType: mime,
-      upsert: true,
-    });
-    if (error) {
-      console.log(`⚠️ Lỗi upload ${d.file_name}: ${error.message}`);
-      skipped += 1;
-      continue;
+    let cdnUrl = "";
+    if (useS3 && s3) {
+      const bodyStream = fs.createReadStream(fullPath);
+      await s3.send(
+        new PutObjectCommand({
+          Bucket: s3Bucket,
+          Key: safeStoragePath,
+          Body: bodyStream,
+          ContentType: mime,
+        })
+      );
+      cdnUrl = `${s3PublicBase}/${safeStoragePath}`;
+    } else if (supabase) {
+      const bytes = fs.readFileSync(fullPath);
+      const { error } = await supabase.storage.from(BUCKET).upload(safeStoragePath, bytes, {
+        contentType: mime,
+        upsert: true,
+      });
+      if (error) {
+        console.log(`⚠️ Lỗi upload ${d.file_name}: ${error.message}`);
+        skipped += 1;
+        continue;
+      }
+      const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(safeStoragePath);
+      cdnUrl = pub.publicUrl;
     }
 
-    const { data: pub } = supabase.storage.from(BUCKET).getPublicUrl(safeStoragePath);
-    const cdnUrl = pub.publicUrl;
     updDoc.run(cdnUrl, d.id as string);
 
-    // Cập nhật luôn URL trong bảng lessons
     db.prepare("UPDATE lessons SET textbook_audio_url = ? WHERE textbook_audio_url = ?").run(
       cdnUrl,
       oldUrl
@@ -346,5 +395,9 @@ export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
     }
   }
 
-  return { uploaded, skipped };
+  return {
+    uploaded,
+    skipped,
+    provider: useS3 ? "S3 / Cloudflare R2 / Backblaze B2 (10GB Free)" : "Supabase Storage (1GB Free)",
+  };
 }

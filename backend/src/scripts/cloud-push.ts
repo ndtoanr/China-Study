@@ -22,6 +22,7 @@ const mediaRes = await uploadMediaToSupabase(levelArg);
 await pushTablesToSupabase();
 
 console.log("==================================================");
+console.log(`☁️  Kho lưu trữ: ${mediaRes.provider}`);
 console.log(`✅ Đã upload ${mediaRes.uploaded} file mới (bỏ qua ${mediaRes.skipped} file).`);
 console.log("✅ Đã đồng bộ xong toàn bộ bài học & từ vựng lên Supabase!");
 console.log("👉 Giờ dù TẮT MÁY TÍNH, iPhone vẫn học & nghe MP3 24/7!");
