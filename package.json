@@ -11,6 +11,6 @@
     "build": "npm run build:backend && npm run build:frontend",
     "start:backend": "npm --prefix backend run start",
     "start:frontend": "npm --prefix frontend run start",
-    "tunnel": "cloudflared tunnel --url http://localhost:4000"
+    "tunnel": "\"C:\\Program Files (x86)\\cloudflared\\cloudflared.exe\" tunnel --url http://localhost:4000"
   }
 }
