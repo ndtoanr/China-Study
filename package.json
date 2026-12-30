@@ -11,6 +11,8 @@
     "build": "npm run build:backend && npm run build:frontend",
     "start:backend": "npm --prefix backend run start",
     "start:frontend": "npm --prefix frontend run start",
-    "tunnel": "node tunnel.mjs"
+    "tunnel": "node tunnel.mjs",
+    "bg:start": "npm run build:backend && node start-background.mjs",
+    "bg:stop": "node stop-background.mjs"
   }
 }
