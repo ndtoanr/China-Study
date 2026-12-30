@@ -253,8 +253,7 @@ export function isS3Configured(): boolean {
     process.env.S3_ENDPOINT?.trim() &&
       process.env.S3_BUCKET?.trim() &&
       process.env.S3_ACCESS_KEY_ID?.trim() &&
-      process.env.S3_SECRET_ACCESS_KEY?.trim() &&
-      process.env.S3_PUBLIC_URL?.trim()
+      process.env.S3_SECRET_ACCESS_KEY?.trim()
   );
 }
 
@@ -311,7 +310,7 @@ export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
 
   for (const d of docs) {
     const oldUrl = String(d.public_url || "");
-    if (oldUrl.startsWith("https://")) {
+    if (oldUrl.startsWith("https://") || oldUrl.startsWith("/api/media/")) {
       skipped += 1;
       continue;
     }
@@ -358,7 +357,9 @@ export async function uploadMediaToSupabase(levelFilter?: string): Promise<{
           ContentType: mime,
         })
       );
-      cdnUrl = `${s3PublicBase}/${safeStoragePath}`;
+      cdnUrl = s3PublicBase
+        ? `${s3PublicBase}/${safeStoragePath}`
+        : `/api/media/${safeStoragePath}`;
     } else if (supabase) {
       const bytes = fs.readFileSync(fullPath);
       const { error } = await supabase.storage.from(BUCKET).upload(safeStoragePath, bytes, {

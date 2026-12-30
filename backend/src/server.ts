@@ -9,6 +9,7 @@ import { documentsRouter } from "./routes/documents.js";
 import { aiRouter } from "./routes/ai.js";
 import { adminRouter } from "./routes/admin.js";
 import { statsRouter } from "./routes/stats.js";
+import { mediaRouter } from "./routes/media.js";
 
 initDatabase();
 void restoreFromSupabaseIfNeeded();
@@ -59,6 +60,7 @@ app.use("/api/documents", documentsRouter);
 app.use("/api/ai", aiRouter);
 app.use("/api/admin", adminRouter);
 app.use("/api/stats", statsRouter);
+app.use("/api/media", mediaRouter);
 
 app.listen(PORT, "0.0.0.0", () => {
   console.log(`✅ HánLộ Backend chạy tại: http://localhost:${PORT}`);
